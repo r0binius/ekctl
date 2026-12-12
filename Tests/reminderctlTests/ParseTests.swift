@@ -28,4 +28,8 @@ import EventKitCLI
     #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["delete", "Inbox", "1", "--id", "ABC"]) }
     #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["delete", "Inbox", "--id", "ABC"]) }
     #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["delete"]) }
+
+    let noRepeat = try #require(try ReminderCtl.parseAsRoot(["edit", "Inbox", "1", "--no-repeat"]) as? Edit)
+    #expect(noRepeat.item.repeats.noRepeat)
+    #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["add", "Inbox", "x", "--alarm", "soon"]) }
 }

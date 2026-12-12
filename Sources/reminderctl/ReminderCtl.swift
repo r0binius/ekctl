@@ -55,6 +55,7 @@ struct ReminderRef: ParsableArguments {
 func line(_ item: Item) -> String {
     var s = "\(item.index). \(item.completed ? "[x]" : "[ ]") \(item.title)"
     if let due = item.due { s += "  (due \(due))" }
+    if item.repeat != nil { s += "  ↻" }
     switch item.priority {
     case .high: s += "  !!!"
     case .medium: s += "  !!"
@@ -70,6 +71,14 @@ func report(_ r: EKReminder, store: ReminderStore, json: Bool) async throws {
     let index = (all.firstIndex { $0.calendarItemIdentifier == r.calendarItemIdentifier } ?? -1) + 1
     let item = Item(index: index, r)
     if json { try printJSON(item) } else { print(line(item)) }
+}
+
+/// A repeat or an alarm like 15m counts from the due date, so it can't exist without one.
+func checkDueDate(_ r: EKReminder) throws {
+    let relative = r.alarms?.contains { $0.absoluteDate == nil } ?? false
+    if r.dueDateComponents == nil && (r.hasRecurrenceRules || relative) {
+        throw CLIError("Repeats and alarms like 15m need a due date: give --due.")
+    }
 }
 
 /// complete / uncomplete / delete share everything but the action.

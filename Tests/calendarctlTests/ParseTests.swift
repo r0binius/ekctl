@@ -39,4 +39,10 @@ import EventKitCLI
     #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["delete", "2026-12-13", "1", "--id", "ABC"]) }
     #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["delete", "2026-12-13"]) }
     #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["delete"]) }
+
+    // The shared item options reach add and edit; they alone count as a change.
+    let alarmOnly = try #require(try CalendarCtl.parseAsRoot(["edit", "2026-12-13", "1", "--alarm", "10m"]) as? Edit)
+    #expect(alarmOnly.item.alarms == [.before(600)])
+    let weekly = try #require(try CalendarCtl.parseAsRoot(["add", "Work", "x", "--start", "2026-12-13 10:00", "--repeat", "weekly", "--on", "mon"]) as? Add)
+    #expect(weekly.item.repeats.frequency == .weekly)
 }

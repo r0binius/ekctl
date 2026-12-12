@@ -11,6 +11,9 @@ struct Item: Codable {
     let priority: Priority
     let completed: Bool
     let notes: String?
+    let url: String?
+    let alarms: [String]
+    let `repeat`: String?
 
     init(index: Int, _ r: EKReminder) {
         self.index = index
@@ -21,5 +24,8 @@ struct Item: Codable {
         priority = Priority(ekValue: r.priority)
         completed = r.isCompleted
         notes = r.notes
+        url = r.url?.absoluteString
+        alarms = r.alarmTexts
+        `repeat` = r.repeatText
     }
 }

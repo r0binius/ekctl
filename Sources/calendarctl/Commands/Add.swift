@@ -11,6 +11,7 @@ struct Add: AsyncParsableCommand {
     @Option(help: "End, same form as --start (default: 1 hour later, or the same day).") var end: When?
     @Option(help: "Location.") var location: String?
     @Option(help: "Notes.") var notes: String?
+    @OptionGroup var item: ItemOptions
     @OptionGroup var opts: JSONFlag
 
     func validate() throws { _ = try eventDates(start: start, end: end) }
@@ -28,6 +29,7 @@ struct Add: AsyncParsableCommand {
         e.endDate = dates.end
         e.location = location
         e.notes = notes
+        try item.apply(to: e)
         try store.save(e, span: .thisEvent)
         try report(e, store: store, json: opts.json)
     }

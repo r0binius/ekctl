@@ -15,6 +15,9 @@ struct Event: Codable {
     let location: String?
     let notes: String?
     let recurring: Bool
+    let url: String?
+    let alarms: [String]
+    let `repeat`: String?
 
     init(index: Int, day: Date, _ e: EKEvent) {
         self.index = index
@@ -28,5 +31,8 @@ struct Event: Codable {
         location = e.location.flatMap { $0.isEmpty ? nil : $0 }
         notes = e.notes
         recurring = e.hasRecurrenceRules
+        url = e.url?.absoluteString
+        alarms = e.alarmTexts
+        `repeat` = e.repeatText
     }
 }
