@@ -27,8 +27,12 @@ package enum Alarm: Equatable, ExpressibleByArgument {
         }
     }
 
-    /// The text form, which parses back to the same alarm.
+    /// The text form, which parses back to the same alarm; location alarms read "arrive Home (lat,lon, 100m)".
     package static func describe(_ a: EKAlarm) -> String {
+        if a.proximity != .none, let loc = a.structuredLocation {
+            let geo = loc.geoLocation.map { Geo.describe($0.coordinate) + ", " } ?? ""
+            return "\(a.proximity == .enter ? "arrive" : "leave") \(loc.title ?? "") (\(geo)\(Int(loc.radius))m)"
+        }
         if let d = a.absoluteDate { return When.format(d, allDay: false) }
         let s = Int(-a.relativeOffset)
         if s <= 0 { return "0" }  // shortcut: alarms after the start show as "0"; add a "+" form if someone needs them.

@@ -32,6 +32,15 @@ final class ReminderStore {
         return all[index - 1]
     }
 
+    /// Every reminder of these lists (all lists if none given) with its number in its own list.
+    func numbered(in cals: [EKCalendar]? = nil) async -> [(index: Int, reminder: EKReminder)] {
+        var out: [(Int, EKReminder)] = []
+        for cal in cals ?? lists.all() {
+            out += await reminders(in: cal).enumerated().map { ($0.offset + 1, $0.element) }
+        }
+        return out
+    }
+
     func reminder(id: String) throws -> EKReminder {
         guard let r = ek.calendarItem(withIdentifier: id) as? EKReminder else { throw CLIError("No reminder with the id \"\(id)\".") }
         return r

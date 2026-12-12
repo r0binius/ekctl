@@ -9,7 +9,7 @@ struct ReminderCtl: AsyncParsableCommand {
         commandName: "reminderctl",
         abstract: "Read and change Apple Reminders.",
         subcommands: [ListCollections<Lists>.self, CollectionCommand<Lists>.self, Accounts<Lists>.self,
-                      Show.self, Add.self, Edit.self,
+                      Show.self, Search.self, Info.self, Add.self, Edit.self,
                       Complete.self, Uncomplete.self, Delete.self]
     )
 }
@@ -27,6 +27,12 @@ enum Lists: CollectionKind {
 // MARK: - Shared arguments
 
 let listNames = collectionNames(.reminder)
+
+/// The date of a due date: for a day without time, the end of that day.
+func dueMoment(_ r: EKReminder) -> Date? {
+    guard let c = r.dueDateComponents, let d = Calendar.current.date(from: c) else { return nil }
+    return c.hour == nil ? Calendar.current.date(byAdding: .day, value: 1, to: d)!.addingTimeInterval(-1) : d
+}
 
 struct ListArg: ParsableArguments {
     @Argument(help: "The name of the list (case doesn't matter).", completion: listNames)
@@ -48,14 +54,14 @@ struct ReminderRef: ParsableArguments {
         }
     }
 
+    func resolve(in store: ReminderStore) async throws -> EKReminder {
+        if let id { return try store.reminder(id: id) }
+        return try await store.reminder(in: store.lists.named(list!), at: index!)
+    }
+
     /// The reminder, checked to be in a list that can be changed.
     func resolveWritable(in store: ReminderStore) async throws -> EKReminder {
-        let r: EKReminder
-        if let id {
-            r = try store.reminder(id: id)
-        } else {
-            r = try await store.reminder(in: store.lists.named(list!), at: index!)
-        }
+        let r = try await resolve(in: store)
         guard r.calendar.allowsContentModifications else { throw CLIError("The list \"\(r.calendar.title)\" is read-only.") }
         return r
     }
@@ -76,6 +82,21 @@ func line(_ item: Item) -> String {
     return s
 }
 
+/// Text: one list's lines, or with `grouped` a heading per list. JSON: one flat array.
+func printItems(_ items: [Item], grouped: Bool, json: Bool, none: String) throws {
+    if json { return try printJSON(items) }
+    if items.isEmpty { return print(none) }
+    var lastList: String?
+    for item in items {
+        if grouped && item.list != lastList {
+            if lastList != nil { print() }
+            print(item.list)
+            lastList = item.list
+        }
+        print(line(item))
+    }
+}
+
 /// Looks the reminder up again after saving, so the printed index matches `show`.
 func report(_ r: EKReminder, store: ReminderStore, json: Bool) async throws {
     let all = await store.reminders(in: r.calendar)
@@ -86,7 +107,7 @@ func report(_ r: EKReminder, store: ReminderStore, json: Bool) async throws {
 
 /// A repeat or an alarm like 15m counts from the due date, so it can't exist without one.
 func checkDueDate(_ r: EKReminder) throws {
-    let relative = r.alarms?.contains { $0.absoluteDate == nil } ?? false
+    let relative = r.alarms?.contains { $0.absoluteDate == nil && $0.proximity == .none } ?? false
     if r.dueDateComponents == nil && (r.hasRecurrenceRules || relative) {
         throw CLIError("Repeats and alarms like 15m need a due date: give --due.")
     }
