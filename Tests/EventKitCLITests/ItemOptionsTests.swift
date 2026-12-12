@@ -67,6 +67,9 @@ func alarmRejects(_ text: String) {
     try ItemOptions.parse(["--url", "", "--no-repeat"]).apply(to: e)
     #expect(e.url == nil && !e.hasRecurrenceRules && e.alarmTexts == ["15m", "1d"])
 
+    try ItemOptions.parse(["--alarm", "2026-12-13 09:00", "--alarm", "1w", "--alarm", "0"]).apply(to: e)
+    #expect(e.alarmTexts == ["0", "15m", "1d", "1w", "2026-12-13 09:00"])
+
     #expect(throws: (any Error).self) { try ItemOptions.parse(["--url", "example.com"]) }
     #expect(try !ItemOptions.parse([]).changesSomething)
 }

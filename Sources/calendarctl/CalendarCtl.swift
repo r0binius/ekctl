@@ -8,8 +8,14 @@ struct CalendarCtl: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "calendarctl",
         abstract: "Read and change Apple Calendar events.",
-        subcommands: [Calendars.self, CalendarCommand.self, Show.self, Add.self, Edit.self, Delete.self]
+        subcommands: [ListCollections<Calendars>.self, CollectionCommand<Calendars>.self, Accounts<Calendars>.self,
+                      Show.self, Add.self, Edit.self, Delete.self]
     )
+}
+
+enum Calendars: CollectionKind {
+    static let type = EKEntityType.event
+    static func contents(of cal: EKCalendar, in ek: EKEventStore) async -> String { "all its events" }
 }
 
 // MARK: - Shared arguments

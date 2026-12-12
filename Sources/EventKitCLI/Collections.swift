@@ -13,17 +13,21 @@ package struct Collections {
 
     /// "calendar" or "list", for messages.
     package var noun: String { type == .event ? "calendar" : "list" }
-    private var listCommand: String { type == .event ? "calendarctl calendars" : "reminderctl lists" }
+    private var tool: String { type == .event ? "calendarctl" : "reminderctl" }
 
     package func all() -> [EKCalendar] {
         ek.calendars(for: type).sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+    }
+
+    package var defaultCollection: EKCalendar? {
+        type == .event ? ek.defaultCalendarForNewEvents : ek.defaultCalendarForNewReminders()
     }
 
     package func named(_ name: String) throws -> EKCalendar {
         let matches = all().filter { $0.title.caseInsensitiveCompare(name) == .orderedSame }
         switch matches.count {
         case 1: return matches[0]
-        case 0: throw CLIError("No \(noun) named \"\(name)\". Run `\(listCommand)`.")
+        case 0: throw CLIError("No \(noun) named \"\(name)\". Run `\(tool) \(noun)s`.")
         default: throw CLIError("More than one \(noun) is named \"\(name)\".")
         }
     }
@@ -34,33 +38,36 @@ package struct Collections {
         return cal
     }
 
-    /// Creates it in the account of the default collection for new items.
-    package func create(named name: String) throws -> EKCalendar {
+    /// An account by name (case doesn't matter) or by id, as `accounts` prints them.
+    package func account(named name: String) throws -> EKSource {
+        var matches = ek.sources.filter { $0.sourceIdentifier == name || $0.title.caseInsensitiveCompare(name) == .orderedSame }
+        // iCloud shows up twice, once for calendars and once for lists: prefer the one already holding this kind.
+        if matches.count > 1 { matches = matches.filter { !$0.calendars(for: type).isEmpty } }
+        switch matches.count {
+        case 1: return matches[0]
+        case 0: throw CLIError("No account named \"\(name)\". Run `\(tool) accounts`.")
+        default: throw CLIError("More than one account is named \"\(name)\"; give its id from `\(tool) accounts`.")
+        }
+    }
+
+    /// Creates it in `account`, or else in the account of the default collection for new items.
+    package func create(named name: String, account: String? = nil, color: HexColor? = nil) throws -> EKCalendar {
         if all().contains(where: { $0.title.caseInsensitiveCompare(name) == .orderedSame }) {
             throw CLIError("A \(noun) named \"\(name)\" already exists.")
         }
-        let def = type == .event ? ek.defaultCalendarForNewEvents : ek.defaultCalendarForNewReminders()
-        guard let source = def?.source else { throw CLIError("Can't find an account to create the \(noun) in.") }
+        guard let source = try account.map(self.account(named:)) ?? defaultCollection?.source else {
+            throw CLIError("Can't find an account to create the \(noun) in.")
+        }
         let cal = EKCalendar(for: type, eventStore: ek)
         cal.title = name
         cal.source = source
+        if let color { cal.cgColor = color.cgColor }
         try ek.saveCalendar(cal, commit: true)
         return cal
     }
 
     package func save(_ cal: EKCalendar) throws { try ek.saveCalendar(cal, commit: true) }
     package func remove(_ cal: EKCalendar) throws { try ek.removeCalendar(cal, commit: true) }
-
-    /// What `calendars` / `lists` print.
-    package func printAll(json: Bool) throws {
-        let cals = all()
-        if json {
-            struct C: Encodable { let id, title: String; let readOnly: Bool }
-            try printJSON(cals.map { C(id: $0.calendarIdentifier, title: $0.title, readOnly: !$0.allowsContentModifications) })
-        } else {
-            cals.forEach { print($0.title + ($0.allowsContentModifications ? "" : "  (read-only)")) }
-        }
-    }
 }
 
 /// Collection names for shell completion; empty until the user has granted access once.

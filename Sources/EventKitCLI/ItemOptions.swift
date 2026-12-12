@@ -31,6 +31,16 @@ package struct ItemOptions: ParsableArguments {
 
 extension EKCalendarItem {
     /// For the JSON output of both tools.
-    package var alarmTexts: [String] { (alarms ?? []).map(Alarm.describe) }
+    /// EventKit doesn't keep alarms in order: relative ones first, nearest first, then fixed dates.
+    package var alarmTexts: [String] {
+        (alarms ?? []).sorted {
+            switch ($0.absoluteDate, $1.absoluteDate) {
+            case (nil, nil): $0.relativeOffset > $1.relativeOffset
+            case let (a?, b?): a < b
+            case (nil, _): true
+            case (_, nil): false
+            }
+        }.map(Alarm.describe)
+    }
     package var repeatText: String? { recurrenceRules?.first.map(RepeatOptions.describe) }
 }

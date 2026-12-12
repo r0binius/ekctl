@@ -46,3 +46,12 @@ import EventKitCLI
     let weekly = try #require(try CalendarCtl.parseAsRoot(["add", "Work", "x", "--start", "2026-12-13 10:00", "--repeat", "weekly", "--on", "mon"]) as? Add)
     #expect(weekly.item.repeats.frequency == .weekly)
 }
+
+@Test func collectionCommands() throws {
+    for ok in [["calendars", "--json"], ["accounts"], ["calendar", "new", "X", "--color", "#FF0000", "--account", "iCloud"],
+               ["calendar", "color", "X", "#00ff00"], ["calendar", "rename", "X", "Y"], ["calendar", "delete", "X", "--force"]] {
+        _ = try CalendarCtl.parseAsRoot(ok)
+    }
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["calendar", "color", "X", "green"]) }
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["calendar", "new", "X", "--color", "#FF00"]) }
+}

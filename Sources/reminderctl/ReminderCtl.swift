@@ -8,9 +8,20 @@ struct ReminderCtl: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "reminderctl",
         abstract: "Read and change Apple Reminders.",
-        subcommands: [Lists.self, ListCommand.self, Show.self, Add.self, Edit.self,
+        subcommands: [ListCollections<Lists>.self, CollectionCommand<Lists>.self, Accounts<Lists>.self,
+                      Show.self, Add.self, Edit.self,
                       Complete.self, Uncomplete.self, Delete.self]
     )
+}
+
+enum Lists: CollectionKind {
+    static let type = EKEntityType.reminder
+    static func contents(of cal: EKCalendar, in ek: EKEventStore) async -> String {
+        let count = await withCheckedContinuation { cont in
+            ek.fetchReminders(matching: ek.predicateForReminders(in: [cal])) { cont.resume(returning: $0?.count ?? 0) }
+        }
+        return "its \(count) reminders"
+    }
 }
 
 // MARK: - Shared arguments

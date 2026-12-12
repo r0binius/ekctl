@@ -33,3 +33,12 @@ import EventKitCLI
     #expect(noRepeat.item.repeats.noRepeat)
     #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["add", "Inbox", "x", "--alarm", "soon"]) }
 }
+
+@Test func collectionCommands() throws {
+    for ok in [["lists", "--json"], ["accounts"], ["list", "new", "X", "--color", "#FF0000", "--account", "iCloud"],
+               ["list", "color", "X", "#00ff00"], ["list", "rename", "X", "Y"], ["list", "delete", "X", "--force"]] {
+        _ = try ReminderCtl.parseAsRoot(ok)
+    }
+    #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["list", "color", "X", "green"]) }
+    #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["list", "new", "X", "--color", "#FF00"]) }
+}
