@@ -30,4 +30,13 @@ import EventKitCLI
     #expect(edit.at.index == 2 && edit.calendar == "Home" && edit.future)
     let add = try #require(try CalendarCtl.parseAsRoot(["add", "Work", "x", "--start", "2026-12-13"]) as? Add)
     #expect(add.start.allDay && add.end == nil)
+
+    // --id instead of DAY NUMBER; a day may pick one occurrence, a number may not come with it.
+    let byID = try #require(try CalendarCtl.parseAsRoot(["delete", "--id", "ABC"]) as? Delete)
+    #expect(byID.at.id == "ABC" && byID.at.day == nil)
+    let occurrence = try #require(try CalendarCtl.parseAsRoot(["edit", "2026-12-13", "--id", "ABC", "--title", "x"]) as? Edit)
+    #expect(occurrence.at.id == "ABC" && occurrence.at.day == When("2026-12-13"))
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["delete", "2026-12-13", "1", "--id", "ABC"]) }
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["delete", "2026-12-13"]) }
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["delete"]) }
 }

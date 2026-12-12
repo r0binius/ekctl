@@ -32,6 +32,11 @@ final class ReminderStore {
         return all[index - 1]
     }
 
+    func reminder(id: String) throws -> EKReminder {
+        guard let r = ek.calendarItem(withIdentifier: id) as? EKReminder else { throw CLIError("No reminder with the id \"\(id)\".") }
+        return r
+    }
+
     private func dueDate(_ r: EKReminder) -> Date {
         r.dueDateComponents.flatMap { Calendar.current.date(from: $0) } ?? .distantFuture
     }

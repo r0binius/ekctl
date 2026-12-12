@@ -28,6 +28,18 @@ final class EventStore {
         return all[index - 1]
     }
 
+    /// Without a day: the series (its first occurrence). With a day: that day's occurrence.
+    func event(id: String, on day: Date?) throws -> EKEvent {
+        guard let day else {
+            guard let e = ek.event(withIdentifier: id) else { throw CLIError("No event with the id \"\(id)\".") }
+            return e
+        }
+        guard let e = events(on: day).first(where: { $0.eventIdentifier == id }) else {
+            throw CLIError("No event with the id \"\(id)\" on \(When.format(day, allDay: true)).")
+        }
+        return e
+    }
+
     func save(_ e: EKEvent, span: EKSpan) throws { try ek.save(e, span: span, commit: true) }
     func remove(_ e: EKEvent, span: EKSpan) throws { try ek.remove(e, span: span, commit: true) }
 }
