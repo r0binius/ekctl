@@ -6,9 +6,10 @@ package struct JSONFlag: ParsableArguments {
     package init() {}
 }
 
-package func printJSON(_ value: some Encodable) throws {
+/// `pretty: false` keeps it on one line, for streams read line by line.
+package func printJSON(_ value: some Encodable, pretty: Bool = true) throws {
     let enc = JSONEncoder()
-    enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    enc.outputFormatting = pretty ? [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes] : [.sortedKeys, .withoutEscapingSlashes]
     print(String(decoding: try enc.encode(value), as: UTF8.self))
 }
 

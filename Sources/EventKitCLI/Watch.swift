@@ -23,7 +23,7 @@ package struct Watch<K: CollectionKind>: AsyncParsableCommand {
             last = now
             let time = When.format(now, allDay: false) + String(format: ":%02d", Calendar.current.component(.second, from: now))
             if opts.json {
-                try printJSON(["time": time, "changed": app])
+                try printJSON(["time": time, "changed": app], pretty: false)
             } else {
                 print("\(time) \(app) changed")
             }
