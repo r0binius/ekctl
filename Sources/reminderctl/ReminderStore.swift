@@ -1,0 +1,41 @@
+import EventKit
+import EventKitCLI
+import Foundation
+
+final class ReminderStore {
+    let ek = EKEventStore()
+    lazy var lists = Collections(ek, .reminder)
+
+    func requestAccess() async throws { try await ek.requestFullAccess(to: .reminder) }
+
+    /// Open reminders first (by due date, then creation date), then completed ones (newest first).
+    /// The position in this array, from 1, is the index every command uses.
+    func reminders(in cal: EKCalendar) async -> [EKReminder] {
+        let all: [EKReminder] = await withCheckedContinuation { cont in
+            ek.fetchReminders(matching: ek.predicateForReminders(in: [cal])) { cont.resume(returning: $0 ?? []) }
+        }
+        let open = all.filter { !$0.isCompleted }.sorted {
+            let (a, b) = (dueDate($0), dueDate($1))
+            return a != b ? a < b : ($0.creationDate ?? .distantPast) < ($1.creationDate ?? .distantPast)
+        }
+        let done = all.filter(\.isCompleted).sorted {
+            ($0.completionDate ?? .distantPast) > ($1.completionDate ?? .distantPast)
+        }
+        return open + done
+    }
+
+    func reminder(in cal: EKCalendar, at index: Int) async throws -> EKReminder {
+        let all = await reminders(in: cal)
+        guard index >= 1, index <= all.count else {
+            throw CLIError("No reminder \(index) in \"\(cal.title)\" (it has \(all.count)).")
+        }
+        return all[index - 1]
+    }
+
+    private func dueDate(_ r: EKReminder) -> Date {
+        r.dueDateComponents.flatMap { Calendar.current.date(from: $0) } ?? .distantFuture
+    }
+
+    func save(_ r: EKReminder) throws { try ek.save(r, commit: true) }
+    func remove(_ r: EKReminder) throws { try ek.remove(r, commit: true) }
+}
