@@ -93,8 +93,8 @@ func checkDueDate(_ r: EKReminder) throws {
     }
 }
 
-/// complete / uncomplete / delete share everything but the action.
-func act(_ ref: ReminderRef, _ action: (ReminderStore, EKReminder) throws -> String) async throws {
+/// complete / uncomplete / delete share everything but the action, which returns what to print (nil: nothing).
+func act(_ ref: ReminderRef, _ action: (ReminderStore, EKReminder) throws -> String?) async throws {
     let store = try await ReminderStore.open()
-    print(try action(store, try await ref.resolveWritable(in: store)))
+    if let message = try action(store, try await ref.resolveWritable(in: store)) { print(message) }
 }
