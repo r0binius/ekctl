@@ -28,7 +28,7 @@ struct Edit: AsyncParsableCommand {
         let e = try at.resolveWritable(in: store)
         if let title { e.title = title }
         if start != nil || end != nil {
-            let s = start ?? When(e.startDate, allDay: e.isAllDay, zone: event.inputZone)
+            let s = start ?? When(e.startDate, allDay: e.isAllDay, zone: e.isAllDay ? .current : event.inputZone)  // all-day days are local, as in eventDates
             let keep = start != nil && end == nil && s.allDay == e.isAllDay ? e.endDate.timeIntervalSince(e.startDate) : nil
             let dates = try eventDates(start: s, end: end, duration: keep, zone: event.inputZone)
             e.isAllDay = dates.allDay
