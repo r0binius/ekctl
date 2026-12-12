@@ -55,3 +55,32 @@ import EventKitCLI
     #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["calendar", "color", "X", "green"]) }
     #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["calendar", "new", "X", "--color", "#FF00"]) }
 }
+
+@Test func eventOptionsParse() throws {
+    #expect(Geo(argument: "52.52, 13.405")?.coordinate?.latitude == 52.52)
+    #expect(Geo(argument: "")?.coordinate == nil)
+    for bad in ["52.52", "91,0", "0,181", "a,b", "1,2,3"] { #expect(Geo(argument: bad) == nil) }
+    #expect(Zone(argument: "Asia/Tokyo")?.timeZone?.identifier == "Asia/Tokyo")
+    #expect(Zone(argument: "floating")?.timeZone == nil && Zone(argument: "Mars/Olympus") == nil)
+
+    let neg = try #require(try CalendarCtl.parseAsRoot(["edit", "2026-12-13", "1", "--geo=-33.86,151.21"]) as? Edit)
+    #expect(neg.event.geo?.coordinate?.latitude == -33.86)
+    let tz = try #require(try CalendarCtl.parseAsRoot(["edit", "2026-12-13", "1", "--timezone", "Asia/Tokyo"]) as? Edit)
+    #expect(tz.event.inputZone.identifier == "Asia/Tokyo")
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["edit", "2026-12-13", "1", "--availability", "maybe"]) }
+
+    let show = try #require(try CalendarCtl.parseAsRoot(["show", "--calendar", "Work", "--calendar", "Home"]) as? Show)
+    #expect(show.window.calendars == ["Work", "Home"])
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["search", ""]) }
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["search", "x", "--days", "2000"]) }
+    _ = try CalendarCtl.parseAsRoot(["info", "--id", "ABC", "--json"])
+}
+
+@Test func eventDatesReadTimesInTheGivenZone() throws {
+    let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+    let d = try eventDates(start: #require(When("2026-12-13 10:00")), end: When("2026-12-13 11:30"), zone: tokyo)
+    #expect(d.start == Date(timeIntervalSince1970: 1_797_123_600))  // 2026-12-13 01:00 UTC
+    #expect(d.end.timeIntervalSince(d.start) == 5400)
+    // The wall clock seen in a zone reads back to the same moment there.
+    #expect(When(d.start, allDay: false, zone: tokyo) == When("2026-12-13 10:00"))
+}

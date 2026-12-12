@@ -9,7 +9,7 @@ struct CalendarCtl: AsyncParsableCommand {
         commandName: "calendarctl",
         abstract: "Read and change Apple Calendar events.",
         subcommands: [ListCollections<Calendars>.self, CollectionCommand<Calendars>.self, Accounts<Calendars>.self,
-                      Show.self, Add.self, Edit.self, Delete.self]
+                      Show.self, Search.self, Info.self, Add.self, Edit.self, Delete.self]
     )
 }
 

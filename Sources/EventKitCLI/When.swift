@@ -6,10 +6,20 @@ package struct When: Equatable, ExpressibleByArgument {
     package let components: DateComponents
 
     package var allDay: Bool { components.hour == nil }
-    package var date: Date { Calendar.current.date(from: components)! }
+    package var date: Date { date(in: .current) }
 
-    package init(_ date: Date, allDay: Bool) {
-        components = Calendar.current.dateComponents(allDay ? [.year, .month, .day] : [.year, .month, .day, .hour, .minute], from: date)
+    /// The moment this wall-clock time means in `zone`.
+    package func date(in zone: TimeZone) -> Date {
+        var cal = Calendar.current
+        cal.timeZone = zone
+        return cal.date(from: components)!
+    }
+
+    /// The wall-clock time of `date` as seen in `zone`.
+    package init(_ date: Date, allDay: Bool, zone: TimeZone = .current) {
+        var cal = Calendar.current
+        cal.timeZone = zone
+        components = cal.dateComponents(allDay ? [.year, .month, .day] : [.year, .month, .day, .hour, .minute], from: date)
     }
 
     package init?(argument: String) { self.init(argument) }

@@ -3,35 +3,56 @@ import EventKit
 import EventKitCLI
 import Foundation
 
-struct Show: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Show the events of one or more days.")
+/// The day window and calendar filter `show` and `search` share.
+struct DaysOptions: ParsableArguments {
     @Option(help: "First day: YYYY-MM-DD, today or tomorrow.") var from = When("today")!
-    @Option(help: "How many days.") var days = 1
-    @Option(help: "Only this calendar (numbers stay those of the whole day).", completion: calendarNames) var calendar: String?
-    @OptionGroup var opts: JSONFlag
+    @Option(name: .customLong("calendar"), help: "Only this calendar; repeatable (numbers stay those of the whole day).", completion: calendarNames)
+    var calendars: [String] = []
 
     func validate() throws {
         guard from.allDay else { throw ValidationError("Give --from without a time.") }
+    }
+
+    /// Every event in the window that passes `keep`, numbered as on its whole day.
+    func events(days: Int, in store: EventStore, keep: (EKEvent) -> Bool = { _ in true }) throws -> [Event] {
+        let only = try Set(calendars.map { try store.calendars.named($0).calendarIdentifier })
+        return (0..<days).flatMap { offset in
+            let day = Calendar.current.date(byAdding: .day, value: offset, to: from.date)!
+            return store.events(on: day).enumerated()
+                .filter { (only.isEmpty || only.contains($0.element.calendar.calendarIdentifier)) && keep($0.element) }
+                .map { Event(index: $0.offset + 1, day: day, $0.element) }
+        }
+    }
+}
+
+/// Text: grouped under a heading per day. JSON: one flat array.
+func printEvents(_ events: [Event], json: Bool, none: String) throws {
+    if json { return try printJSON(events) }
+    if events.isEmpty { return print(none) }
+    var lastDay: String?
+    for e in events {
+        if e.day != lastDay {
+            if lastDay != nil { print() }
+            print(e.day)
+            lastDay = e.day
+        }
+        print(line(e))
+    }
+}
+
+struct Show: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(abstract: "Show the events of one or more days.")
+    @OptionGroup var window: DaysOptions
+    @Option(help: "How many days.") var days = 1
+    @OptionGroup var opts: JSONFlag
+
+    func validate() throws {
         guard days >= 1 else { throw ValidationError("--days starts at 1.") }
     }
 
     func run() async throws {
         let store = EventStore()
         try await store.requestAccess()
-        let only = try calendar.map { try store.calendars.named($0).calendarIdentifier }
-        var all: [Event] = []
-        for offset in 0..<days {
-            let day = Calendar.current.date(byAdding: .day, value: offset, to: from.date)!
-            let items = store.events(on: day).enumerated()
-                .filter { only == nil || $0.element.calendar.calendarIdentifier == only }
-                .map { Event(index: $0.offset + 1, day: day, $0.element) }
-            if !opts.json && !items.isEmpty {
-                if !all.isEmpty { print() }
-                print(When.format(day, allDay: true))
-                items.forEach { print(line($0)) }
-            }
-            all += items
-        }
-        if opts.json { try printJSON(all) } else if all.isEmpty { print("No events.") }
+        try printEvents(window.events(days: days, in: store), json: opts.json, none: "No events.")
     }
 }
