@@ -9,9 +9,8 @@ struct Delete: AsyncParsableCommand {
     @Flag(help: "For a repeating event: delete this and all later ones, not only this one.") var future = false
 
     func run() async throws {
-        let store = EventStore()
-        try await store.requestAccess()
-        let e = try writable(try at.resolve(in: store))
+        let store = try await EventStore.open()
+        let e = try at.resolveWritable(in: store)
         try store.remove(e, span: future ? .futureEvents : .thisEvent)
         print("Deleted \"\(e.title ?? "")\".")
     }

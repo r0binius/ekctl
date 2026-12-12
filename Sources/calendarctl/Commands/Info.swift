@@ -9,12 +9,8 @@ struct Info: AsyncParsableCommand {
     @OptionGroup var opts: JSONFlag
 
     func run() async throws {
-        let store = EventStore()
-        try await store.requestAccess()
-        let ek = try at.resolve(in: store)
-        let day = at.day?.date ?? Calendar.current.startOfDay(for: ek.startDate)
-        let index = (store.events(on: day).firstIndex { $0.eventIdentifier == ek.eventIdentifier && $0.startDate == ek.startDate } ?? -1) + 1
-        let e = Event(index: index, day: day, ek)
+        let store = try await EventStore.open()
+        let e = try store.item(at.resolve(in: store), on: at.day?.date)
         if opts.json { return try printJSON(e) }
 
         print(e.title)

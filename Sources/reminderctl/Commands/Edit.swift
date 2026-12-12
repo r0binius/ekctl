@@ -20,8 +20,7 @@ struct Edit: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let store = ReminderStore()
-        try await store.requestAccess()
+        let store = try await ReminderStore.open()
         let r = try await ref.resolveWritable(in: store)
         if let title { r.title = title }
         if let notes { r.notes = notes.isEmpty ? nil : notes }

@@ -17,12 +17,11 @@ struct Search: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let store = EventStore()
-        try await store.requestAccess()
+        let store = try await EventStore.open()
         let found = try window.events(days: days, in: store) { e in
             [e.title, e.location, e.notes].contains { $0?.localizedCaseInsensitiveContains(text) == true }
         }
         // A repeating event or one spanning days shows on each of its days, as in `show`.
-        try printEvents(found, json: opts.json, none: "Nothing found.")
+        try printList(found, json: opts.json, none: "Nothing found.", heading: \.day, line: line)
     }
 }

@@ -17,10 +17,7 @@ struct ReminderCtl: AsyncParsableCommand {
 enum Lists: CollectionKind {
     static let type = EKEntityType.reminder
     static func contents(of cal: EKCalendar, in ek: EKEventStore) async -> String {
-        let count = await withCheckedContinuation { cont in
-            ek.fetchReminders(matching: ek.predicateForReminders(in: [cal])) { cont.resume(returning: $0?.count ?? 0) }
-        }
-        return "its \(count) reminders"
+        "its \(await ek.reminders(in: cal).count) reminders"
     }
 }
 
@@ -62,7 +59,7 @@ struct ReminderRef: ParsableArguments {
     /// The reminder, checked to be in a list that can be changed.
     func resolveWritable(in store: ReminderStore) async throws -> EKReminder {
         let r = try await resolve(in: store)
-        guard r.calendar.allowsContentModifications else { throw CLIError("The list \"\(r.calendar.title)\" is read-only.") }
+        _ = try store.lists.writable(r.calendar)
         return r
     }
 }
@@ -82,26 +79,9 @@ func line(_ item: Item) -> String {
     return s
 }
 
-/// Text: one list's lines, or with `grouped` a heading per list. JSON: one flat array.
-func printItems(_ items: [Item], grouped: Bool, json: Bool, none: String) throws {
-    if json { return try printJSON(items) }
-    if items.isEmpty { return print(none) }
-    var lastList: String?
-    for item in items {
-        if grouped && item.list != lastList {
-            if lastList != nil { print() }
-            print(item.list)
-            lastList = item.list
-        }
-        print(line(item))
-    }
-}
-
 /// Looks the reminder up again after saving, so the printed index matches `show`.
 func report(_ r: EKReminder, store: ReminderStore, json: Bool) async throws {
-    let all = await store.reminders(in: r.calendar)
-    let index = (all.firstIndex { $0.calendarItemIdentifier == r.calendarItemIdentifier } ?? -1) + 1
-    let item = Item(index: index, r)
+    let item = await store.item(r)
     if json { try printJSON(item) } else { print(line(item)) }
 }
 
@@ -115,7 +95,6 @@ func checkDueDate(_ r: EKReminder) throws {
 
 /// complete / uncomplete / delete share everything but the action.
 func act(_ ref: ReminderRef, _ action: (ReminderStore, EKReminder) throws -> String) async throws {
-    let store = ReminderStore()
-    try await store.requestAccess()
+    let store = try await ReminderStore.open()
     print(try action(store, try await ref.resolveWritable(in: store)))
 }

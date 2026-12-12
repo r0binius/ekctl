@@ -15,12 +15,11 @@ struct Search: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let store = ReminderStore()
-        try await store.requestAccess()
+        let store = try await ReminderStore.open()
         let cals = lists.isEmpty ? nil : try lists.map { try store.lists.named($0) }
         let items = await store.numbered(in: cals).filter { _, r in
             (all || !r.isCompleted) && [r.title, r.notes].contains { $0?.localizedCaseInsensitiveContains(text) == true }
         }.map { Item(index: $0.index, $0.reminder) }
-        try printItems(items, grouped: true, json: opts.json, none: "Nothing found.")
+        try printList(items, json: opts.json, none: "Nothing found.", heading: \.list, line: line)
     }
 }

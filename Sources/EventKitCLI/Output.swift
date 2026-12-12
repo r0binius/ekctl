@@ -21,3 +21,18 @@ package func confirm(_ question: String) -> Bool {
     }
     return true
 }
+
+/// JSON: one flat array. Text: a line per item, under a heading whenever `heading` changes (nil: no headings).
+package func printList<T: Encodable>(_ items: [T], json: Bool, none: String, heading: ((T) -> String)?, line: (T) -> String) throws {
+    if json { return try printJSON(items) }
+    if items.isEmpty { return print(none) }
+    var last: String?
+    for item in items {
+        if let h = heading?(item), h != last {
+            if last != nil { print() }
+            print(h)
+            last = h
+        }
+        print(line(item))
+    }
+}

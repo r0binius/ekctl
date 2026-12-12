@@ -24,9 +24,8 @@ struct Edit: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let store = EventStore()
-        try await store.requestAccess()
-        let e = try writable(try at.resolve(in: store))
+        let store = try await EventStore.open()
+        let e = try at.resolveWritable(in: store)
         if let title { e.title = title }
         if start != nil || end != nil {
             let s = start ?? When(e.startDate, allDay: e.isAllDay, zone: event.inputZone)

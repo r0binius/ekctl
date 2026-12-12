@@ -11,9 +11,8 @@ package struct Collections {
         self.type = type
     }
 
-    /// "calendar" or "list", for messages.
-    package var noun: String { type == .event ? "calendar" : "list" }
-    private var tool: String { type == .event ? "calendarctl" : "reminderctl" }
+    private var noun: String { type.noun }
+    private var tool: String { type.tool }
 
     package func all() -> [EKCalendar] {
         ek.calendars(for: type).sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
@@ -32,8 +31,9 @@ package struct Collections {
         }
     }
 
-    package func writable(named name: String) throws -> EKCalendar {
-        let cal = try named(name)
+    package func writable(named name: String) throws -> EKCalendar { try writable(named(name)) }
+
+    package func writable(_ cal: EKCalendar) throws -> EKCalendar {
         guard cal.allowsContentModifications else { throw CLIError("The \(noun) \"\(cal.title)\" is read-only.") }
         return cal
     }
@@ -68,6 +68,14 @@ package struct Collections {
 
     package func save(_ cal: EKCalendar) throws { try ek.saveCalendar(cal, commit: true) }
     package func remove(_ cal: EKCalendar) throws { try ek.removeCalendar(cal, commit: true) }
+}
+
+extension EKEntityType {
+    /// "calendar" or "list", for messages.
+    package var noun: String { self == .event ? "calendar" : "list" }
+    /// "Calendar" or "Reminders", as the app is called.
+    package var app: String { self == .event ? "Calendar" : "Reminders" }
+    var tool: String { self == .event ? "calendarctl" : "reminderctl" }
 }
 
 /// Collection names for shell completion; empty until the user has granted access once.

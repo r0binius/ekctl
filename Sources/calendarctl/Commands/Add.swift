@@ -18,8 +18,7 @@ struct Add: AsyncParsableCommand {
     func validate() throws { _ = try eventDates(start: start, end: end, zone: event.inputZone) }
 
     func run() async throws {
-        let store = EventStore()
-        try await store.requestAccess()
+        let store = try await EventStore.open()
         let cal = try store.calendars.writable(named: target.calendar)
         let dates = try eventDates(start: start, end: end, zone: event.inputZone)
         let e = EKEvent(eventStore: store.ek)

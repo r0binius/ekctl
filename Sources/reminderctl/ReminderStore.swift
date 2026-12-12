@@ -6,14 +6,17 @@ final class ReminderStore {
     let ek = EKEventStore()
     lazy var lists = Collections(ek, .reminder)
 
-    func requestAccess() async throws { try await ek.requestFullAccess(to: .reminder) }
+    static func open() async throws -> ReminderStore {
+        let store = ReminderStore()
+        try await store.ek.requestFullAccess(to: .reminder)
+        return store
+    }
+
+    /// The position in this array, from 1, is the index every command uses.
+    func reminders(in cal: EKCalendar) async -> [EKReminder] { Self.sorted(await ek.reminders(in: cal)) }
 
     /// Open reminders first (by due date, then creation date), then completed ones (newest first).
-    /// The position in this array, from 1, is the index every command uses.
-    func reminders(in cal: EKCalendar) async -> [EKReminder] {
-        let all: [EKReminder] = await withCheckedContinuation { cont in
-            ek.fetchReminders(matching: ek.predicateForReminders(in: [cal])) { cont.resume(returning: $0 ?? []) }
-        }
+    static func sorted(_ all: [EKReminder]) -> [EKReminder] {
         let open = all.filter { !$0.isCompleted }.sorted {
             let (a, b) = (dueDate($0), dueDate($1))
             return a != b ? a < b : ($0.creationDate ?? .distantPast) < ($1.creationDate ?? .distantPast)
@@ -22,6 +25,12 @@ final class ReminderStore {
             ($0.completionDate ?? .distantPast) > ($1.completionDate ?? .distantPast)
         }
         return open + done
+    }
+
+    /// The reminder as printed, numbered as in its list.
+    func item(_ r: EKReminder) async -> Item {
+        let index = await reminders(in: r.calendar).firstIndex { $0.calendarItemIdentifier == r.calendarItemIdentifier }
+        return Item(index: (index ?? -1) + 1, r)
     }
 
     func reminder(in cal: EKCalendar, at index: Int) async throws -> EKReminder {
@@ -46,10 +55,18 @@ final class ReminderStore {
         return r
     }
 
-    private func dueDate(_ r: EKReminder) -> Date {
+    private static func dueDate(_ r: EKReminder) -> Date {
         r.dueDateComponents.flatMap { Calendar.current.date(from: $0) } ?? .distantFuture
     }
 
     func save(_ r: EKReminder) throws { try ek.save(r, commit: true) }
     func remove(_ r: EKReminder) throws { try ek.remove(r, commit: true) }
+}
+
+extension EKEventStore {
+    func reminders(in cal: EKCalendar) async -> [EKReminder] {
+        await withCheckedContinuation { cont in
+            fetchReminders(matching: predicateForReminders(in: [cal])) { cont.resume(returning: $0 ?? []) }
+        }
+    }
 }

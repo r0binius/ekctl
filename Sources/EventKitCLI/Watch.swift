@@ -6,7 +6,7 @@ import Foundation
 /// EventKit says only that something changed, not what: run `show` or `info` to see.
 package struct Watch<K: CollectionKind>: AsyncParsableCommand {
     package static var configuration: CommandConfiguration {
-        CommandConfiguration(commandName: "watch", abstract: "Print a line whenever \(K.type == .event ? "Calendar" : "Reminders") changes, until Ctrl-C.")
+        CommandConfiguration(commandName: "watch", abstract: "Print a line whenever \(K.type.app) changes, until Ctrl-C.")
     }
 
     @OptionGroup var opts: JSONFlag
@@ -14,7 +14,7 @@ package struct Watch<K: CollectionKind>: AsyncParsableCommand {
 
     package func run() async throws {
         let c = try await K.open()
-        let app = K.type == .event ? "calendar" : "reminders"
+        let app = K.type.app.lowercased()
         var last = Date.distantPast
         for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged, object: c.ek) {
             // shortcut: EventKit sends a burst per change; 1 s apart counts as one, split them if exact counts matter.

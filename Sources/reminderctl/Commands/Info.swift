@@ -9,11 +9,8 @@ struct Info: AsyncParsableCommand {
     @OptionGroup var opts: JSONFlag
 
     func run() async throws {
-        let store = ReminderStore()
-        try await store.requestAccess()
-        let r = try await ref.resolve(in: store)
-        let index = (await store.reminders(in: r.calendar).firstIndex { $0.calendarItemIdentifier == r.calendarItemIdentifier } ?? -1) + 1
-        let item = Item(index: index, r)
+        let store = try await ReminderStore.open()
+        let item = await store.item(try await ref.resolve(in: store))
         if opts.json { return try printJSON(item) }
 
         print(item.title)

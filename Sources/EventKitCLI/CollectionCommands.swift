@@ -9,7 +9,7 @@ package protocol CollectionKind {
 }
 
 extension CollectionKind {
-    static var noun: String { type == .event ? "calendar" : "list" }
+    static var noun: String { type.noun }
 
     static func open() async throws -> Collections {
         let ek = EKEventStore()

@@ -6,18 +6,32 @@ final class EventStore {
     let ek = EKEventStore()
     lazy var calendars = Collections(ek, .event)
 
-    func requestAccess() async throws { try await ek.requestFullAccess(to: .event) }
+    static func open() async throws -> EventStore {
+        let store = EventStore()
+        try await store.ek.requestFullAccess(to: .event)
+        return store
+    }
 
-    /// Every event touching that day, all calendars: all-day first, then by start, then title.
+    /// Every event touching that day, all calendars, in `order`.
     /// The position in this array, from 1, is the number every command uses.
     func events(on day: Date) -> [EKEvent] {
         let start = Calendar.current.startOfDay(for: day)
         let end = Calendar.current.date(byAdding: .day, value: 1, to: start)!
-        return ek.events(matching: ek.predicateForEvents(withStart: start, end: end, calendars: nil)).sorted {
-            if $0.isAllDay != $1.isAllDay { return $0.isAllDay }
-            if $0.startDate != $1.startDate { return $0.startDate < $1.startDate }
-            return ($0.title ?? "").localizedCompare($1.title ?? "") == .orderedAscending
-        }
+        return ek.events(matching: ek.predicateForEvents(withStart: start, end: end, calendars: nil)).sorted(by: Self.order)
+    }
+
+    /// All-day first, then by start, then title.
+    static func order(_ a: EKEvent, _ b: EKEvent) -> Bool {
+        if a.isAllDay != b.isAllDay { return a.isAllDay }
+        if a.startDate != b.startDate { return a.startDate < b.startDate }
+        return (a.title ?? "").localizedCompare(b.title ?? "") == .orderedAscending
+    }
+
+    /// The event as printed, numbered as on `day` (default: the day it starts).
+    func item(_ e: EKEvent, on day: Date? = nil) -> Event {
+        let day = day ?? Calendar.current.startOfDay(for: e.startDate)
+        let index = events(on: day).firstIndex { $0.eventIdentifier == e.eventIdentifier && $0.startDate == e.startDate }
+        return Event(index: (index ?? -1) + 1, day: day, e)
     }
 
     func event(on day: Date, at index: Int) throws -> EKEvent {

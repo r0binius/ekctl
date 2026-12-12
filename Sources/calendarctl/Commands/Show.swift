@@ -25,21 +25,6 @@ struct DaysOptions: ParsableArguments {
     }
 }
 
-/// Text: grouped under a heading per day. JSON: one flat array.
-func printEvents(_ events: [Event], json: Bool, none: String) throws {
-    if json { return try printJSON(events) }
-    if events.isEmpty { return print(none) }
-    var lastDay: String?
-    for e in events {
-        if e.day != lastDay {
-            if lastDay != nil { print() }
-            print(e.day)
-            lastDay = e.day
-        }
-        print(line(e))
-    }
-}
-
 struct Show: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Show the events of one or more days.")
     @OptionGroup var window: DaysOptions
@@ -51,8 +36,7 @@ struct Show: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let store = EventStore()
-        try await store.requestAccess()
-        try printEvents(window.events(days: days, in: store), json: opts.json, none: "No events.")
+        let store = try await EventStore.open()
+        try printList(window.events(days: days, in: store), json: opts.json, none: "No events.", heading: \.day, line: line)
     }
 }

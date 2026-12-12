@@ -43,8 +43,7 @@ struct Show: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let store = ReminderStore()
-        try await store.requestAccess()
+        let store = try await ReminderStore.open()
         let cals = try list.map { [try store.lists.named($0)] }
         let since = completedSince.map { Calendar.current.startOfDay(for: $0.date) }
         let items = await store.numbered(in: cals).filter { _, r in
@@ -52,6 +51,6 @@ struct Show: AsyncParsableCommand {
             if let due { return !r.isCompleted && due.keeps(r) }
             return all || !r.isCompleted
         }.map { Item(index: $0.index, $0.reminder) }
-        try printItems(items, grouped: list == nil, json: opts.json, none: "No reminders.")
+        try printList(items, json: opts.json, none: "No reminders.", heading: list == nil ? \.list : nil, line: line)
     }
 }

@@ -13,8 +13,7 @@ struct Add: AsyncParsableCommand {
     @OptionGroup var opts: JSONFlag
 
     func run() async throws {
-        let store = ReminderStore()
-        try await store.requestAccess()
+        let store = try await ReminderStore.open()
         let cal = try store.lists.writable(named: target.list)
         let r = EKReminder(eventStore: store.ek)
         r.calendar = cal

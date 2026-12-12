@@ -49,6 +49,13 @@ struct EventRef: ParsableArguments {
         if let id { return try store.event(id: id, on: day?.date) }
         return try store.event(on: day!.date, at: index!)
     }
+
+    /// The event, checked to be in a calendar that can be changed.
+    func resolveWritable(in store: EventStore) throws -> EKEvent {
+        let e = try resolve(in: store)
+        _ = try store.calendars.writable(e.calendar)
+        return e
+    }
 }
 
 // MARK: - Output
@@ -63,15 +70,6 @@ func line(_ e: Event) -> String {
 
 /// Looks the event up again after saving, so the printed number matches `show`.
 func report(_ e: EKEvent, store: EventStore, json: Bool) throws {
-    let day = Calendar.current.startOfDay(for: e.startDate)
-    let index = (store.events(on: day).firstIndex {
-        $0.eventIdentifier == e.eventIdentifier && $0.startDate == e.startDate
-    } ?? -1) + 1
-    let item = Event(index: index, day: day, e)
+    let item = store.item(e)
     if json { try printJSON(item) } else { print("\(item.day) \(line(item))") }
-}
-
-func writable(_ e: EKEvent) throws -> EKEvent {
-    guard e.calendar.allowsContentModifications else { throw CLIError("The calendar \"\(e.calendar.title)\" is read-only.") }
-    return e
 }
