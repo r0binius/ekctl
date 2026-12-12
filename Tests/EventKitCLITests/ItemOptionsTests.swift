@@ -37,6 +37,13 @@ func alarmRejects(_ text: String) {
         #expect(RepeatOptions.describe(rule) == text)
     }
     #expect(try RepeatOptions.parse([]).rule() == nil)
+    // Calendar's "last weekday of the month": Mon–Fri narrowed to the last match.
+    let lastWeekday = EKRecurrenceRule(
+        recurrenceWith: .monthly, interval: 1,
+        daysOfTheWeek: [.monday, .tuesday, .wednesday, .thursday, .friday].map { EKRecurrenceDayOfWeek($0) },
+        daysOfTheMonth: nil, monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil, setPositions: [-1], end: nil
+    )
+    #expect(RepeatOptions.describe(lastWeekday) == "monthly on mon,tue,wed,thu,fri (plus rules set in Calendar)")
 }
 
 @Test func repeatOptionsReject() {

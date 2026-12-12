@@ -152,6 +152,8 @@ package struct RepeatOptions: ParsableArguments {
         if let end = r.recurrenceEnd {
             if let d = end.endDate { s += " until " + When.format(d, allDay: true) } else { s += " \(end.occurrenceCount) times" }
         }
+        // Calendar can narrow a rule in ways the options can't type, e.g. "the last weekday" (setPositions -1): say so.
+        if [r.setPositions, r.weeksOfTheYear, r.daysOfTheYear].contains(where: { !($0 ?? []).isEmpty }) { s += " (plus rules set in Calendar)" }
         return s
     }
 }
