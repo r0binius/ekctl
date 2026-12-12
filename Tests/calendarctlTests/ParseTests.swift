@@ -84,3 +84,8 @@ import EventKitCLI
     // The wall clock seen in a zone reads back to the same moment there.
     #expect(When(d.start, allDay: false, zone: tokyo) == When("2026-12-13 10:00"))
 }
+
+@Test func watchArguments() throws {
+    _ = try CalendarCtl.parseAsRoot(["watch", "--json"])
+    #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["watch", "extra"]) }
+}

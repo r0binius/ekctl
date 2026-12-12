@@ -8,7 +8,7 @@ struct ReminderCtl: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "reminderctl",
         abstract: "Read and change Apple Reminders.",
-        subcommands: [ListCollections<Lists>.self, CollectionCommand<Lists>.self, Accounts<Lists>.self,
+        subcommands: [ListCollections<Lists>.self, CollectionCommand<Lists>.self, Accounts<Lists>.self, Watch<Lists>.self,
                       Show.self, Search.self, Info.self, Add.self, Edit.self,
                       Complete.self, Uncomplete.self, Delete.self]
     )

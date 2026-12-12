@@ -88,3 +88,8 @@ private func reminder(due: String?) -> EKReminder {
     #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["show", "--completed-since", "2026-12-01", "--due", "today"]) }
     #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["search", ""]) }
 }
+
+@Test func watchArguments() throws {
+    _ = try ReminderCtl.parseAsRoot(["watch", "--json"])
+    #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["watch", "extra"]) }
+}

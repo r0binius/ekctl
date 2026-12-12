@@ -8,7 +8,7 @@ struct CalendarCtl: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "calendarctl",
         abstract: "Read and change Apple Calendar events.",
-        subcommands: [ListCollections<Calendars>.self, CollectionCommand<Calendars>.self, Accounts<Calendars>.self,
+        subcommands: [ListCollections<Calendars>.self, CollectionCommand<Calendars>.self, Accounts<Calendars>.self, Watch<Calendars>.self,
                       Show.self, Search.self, Info.self, Add.self, Edit.self, Delete.self]
     )
 }
