@@ -1,3 +1,4 @@
+import EventKit
 import Foundation
 import Testing
 @testable import calendarctl
@@ -88,4 +89,23 @@ import EventKitCLI
 @Test func watchArguments() throws {
     _ = try CalendarCtl.parseAsRoot(["watch", "--json"])
     #expect(throws: (any Error).self) { try CalendarCtl.parseAsRoot(["watch", "extra"]) }
+}
+
+@Test func eventsSortTheSameWhateverOrderTheyCome() throws {
+    let store = EKEventStore()
+    let event = { (title: String, start: String, allDay: Bool) throws -> EKEvent in
+        let e = EKEvent(eventStore: store)
+        e.title = title
+        e.isAllDay = allDay
+        e.startDate = try #require(When(start)).date
+        e.endDate = e.startDate.addingTimeInterval(3600)
+        return e
+    }
+    // The same meeting in two calendars: same title and time.
+    let a = try event("Lunch", "2026-12-12 12:00", false), b = try event("Lunch", "2026-12-12 12:00", false)
+    let allDay = try event("Trip", "2026-12-12", true), early = try event("Zoo", "2026-12-12 09:00", false)
+    let ids = { (es: [EKEvent]) in es.map(ObjectIdentifier.init) }
+    #expect(a.calendarItemIdentifier != b.calendarItemIdentifier)  // the tie-breaker needs distinct ids
+    #expect(ids([b, a, early, allDay].sorted(by: EventStore.order)).prefix(2) == ids([allDay, early])[...])
+    #expect(ids([a, b].sorted(by: EventStore.order)) == ids([b, a].sorted(by: EventStore.order)))
 }

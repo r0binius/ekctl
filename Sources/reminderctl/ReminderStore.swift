@@ -15,14 +15,15 @@ final class ReminderStore {
     /// The position in this array, from 1, is the index every command uses.
     func reminders(in cal: EKCalendar) async -> [EKReminder] { Self.sorted(await ek.reminders(in: cal)) }
 
-    /// Open reminders first (by due date, then creation date), then completed ones (newest first).
+    /// Open reminders first (by due date, then creation date), then completed ones (newest first);
+    /// the id settles ties so numbers don't swap between runs.
     static func sorted(_ all: [EKReminder]) -> [EKReminder] {
         let open = all.filter { !$0.isCompleted }.sorted {
-            let (a, b) = (dueDate($0), dueDate($1))
-            return a != b ? a < b : ($0.creationDate ?? .distantPast) < ($1.creationDate ?? .distantPast)
+            (dueDate($0), $0.creationDate ?? .distantPast, $0.calendarItemIdentifier)
+                < (dueDate($1), $1.creationDate ?? .distantPast, $1.calendarItemIdentifier)
         }
         let done = all.filter(\.isCompleted).sorted {
-            ($0.completionDate ?? .distantPast) > ($1.completionDate ?? .distantPast)
+            ($1.completionDate ?? .distantPast, $0.calendarItemIdentifier) < ($0.completionDate ?? .distantPast, $1.calendarItemIdentifier)
         }
         return open + done
     }

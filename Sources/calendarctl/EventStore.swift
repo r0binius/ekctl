@@ -20,11 +20,12 @@ final class EventStore {
         return ek.events(matching: ek.predicateForEvents(withStart: start, end: end, calendars: nil)).sorted(by: Self.order)
     }
 
-    /// All-day first, then by start, then title.
+    /// All-day first, then by start, then title; the id settles ties so numbers don't swap between runs.
     static func order(_ a: EKEvent, _ b: EKEvent) -> Bool {
         if a.isAllDay != b.isAllDay { return a.isAllDay }
         if a.startDate != b.startDate { return a.startDate < b.startDate }
-        return (a.title ?? "").localizedCompare(b.title ?? "") == .orderedAscending
+        let t = (a.title ?? "").localizedCompare(b.title ?? "")
+        return t == .orderedSame ? a.calendarItemIdentifier < b.calendarItemIdentifier : t == .orderedAscending
     }
 
     /// The event as printed, numbered as on `day` (default: the day it starts).

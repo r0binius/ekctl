@@ -93,3 +93,13 @@ private func reminder(due: String?) -> EKReminder {
     _ = try ReminderCtl.parseAsRoot(["watch", "--json"])
     #expect(throws: (any Error).self) { try ReminderCtl.parseAsRoot(["watch", "extra"]) }
 }
+
+@Test func remindersSortTheSameWhateverOrderTheyCome() throws {
+    let a = reminder(due: "2026-12-12"), b = reminder(due: "2026-12-12"), early = reminder(due: "2026-12-11"), none = reminder(due: nil)
+    let done = reminder(due: nil)
+    done.isCompleted = true
+    #expect(a.calendarItemIdentifier != b.calendarItemIdentifier)  // the tie-breaker needs distinct ids
+    let sorted = ReminderStore.sorted([done, none, b, a, early])
+    #expect(sorted.first === early && sorted.suffix(2).map(ObjectIdentifier.init) == [none, done].map(ObjectIdentifier.init))
+    #expect(ReminderStore.sorted([a, b]).map(ObjectIdentifier.init) == ReminderStore.sorted([b, a]).map(ObjectIdentifier.init))
+}
