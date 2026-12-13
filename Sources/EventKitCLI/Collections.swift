@@ -22,12 +22,16 @@ package struct Collections {
         type == .event ? ek.defaultCalendarForNewEvents : ek.defaultCalendarForNewReminders()
     }
 
-    package func named(_ name: String) throws -> EKCalendar {
-        let matches = all().filter { $0.title.caseInsensitiveCompare(name) == .orderedSame }
+    /// Finds a collection by name, or by its id (as `--json` prints it) when names are shared.
+    package func named(_ name: String) throws -> EKCalendar { try named(name, in: all()) }
+
+    package func named(_ name: String, in calendars: [EKCalendar]) throws -> EKCalendar {
+        if let byID = calendars.first(where: { $0.calendarIdentifier == name }) { return byID }
+        let matches = calendars.filter { $0.title.caseInsensitiveCompare(name) == .orderedSame }
         switch matches.count {
         case 1: return matches[0]
         case 0: throw CLIError("No \(noun) named \"\(name)\". Run `\(tool) \(noun)s`.")
-        default: throw CLIError("More than one \(noun) is named \"\(name)\".")
+        default: throw CLIError("More than one \(noun) is named \"\(name)\"; give its id from `\(tool) \(noun)s --json`.")
         }
     }
 
